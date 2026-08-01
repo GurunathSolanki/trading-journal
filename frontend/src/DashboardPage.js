@@ -23,19 +23,15 @@ export default function DashboardPage({ trades = [] }) {
 
   const getFilteredTrades = () => {
     if (timePeriod === 'all') return trades;
-    const now = new Date();
-    const filterDate = new Date();
-    switch (timePeriod) {
-      case 'daily': filterDate.setDate(now.getDate() - 1); break;
-      case 'weekly': filterDate.setDate(now.getDate() - 7); break;
-      case 'monthly': filterDate.setDate(now.getDate() - 30); break;
-      default: return trades;
-    }
+    
     return trades.filter(trade => {
       const exitDate = trade.exitDate || trade.exit_date;
       if (!exitDate) return false;
       const tradeDate = new Date(exitDate);
-      return tradeDate >= filterDate;
+      const year = tradeDate.getFullYear();
+      const month = tradeDate.getMonth(); // 0 is Jan, 3 is Apr
+      const fy = month >= 3 ? `fy-${year}-${year + 1}` : `fy-${year - 1}-${year}`;
+      return fy === timePeriod;
     });
   };
 
@@ -68,12 +64,33 @@ export default function DashboardPage({ trades = [] }) {
 
   const formatCurrency = (amount) => `₹${formatIndianNumber(amount)}`;
 
-  const periods = [
-    { value: 'daily', label: 'Daily' },
-    { value: 'weekly', label: 'Weekly' },
-    { value: 'monthly', label: 'Monthly' },
-    { value: 'all', label: 'All Time' },
-  ];
+  const periods = React.useMemo(() => {
+    const fySet = new Set();
+    trades.forEach(trade => {
+      const exitDate = trade.exitDate || trade.exit_date;
+      if (exitDate) {
+        const tradeDate = new Date(exitDate);
+        if (!isNaN(tradeDate.getTime())) {
+          const year = tradeDate.getFullYear();
+          const month = tradeDate.getMonth();
+          const fy = month >= 3 ? `fy-${year}-${year + 1}` : `fy-${year - 1}-${year}`;
+          fySet.add(fy);
+        }
+      }
+    });
+    
+    const fyPeriods = Array.from(fySet).sort().reverse().map(fy => {
+      const [, start, end] = fy.split('-');
+      return { value: fy, label: `FY ${start}-${end.slice(-2)}` };
+    });
+
+    return [
+      { value: 'all', label: 'All Time' },
+      ...fyPeriods
+    ];
+  }, [trades]);
+
+  const currentPeriodLabel = periods.find(p => p.value === timePeriod)?.label || 'All Time';
 
   if (trades.length === 0) {
     return (
@@ -107,7 +124,7 @@ export default function DashboardPage({ trades = [] }) {
 
       {/* Time Period + Trade Count */}
       <div className="flex flex-col sm:flex-row items-center justify-center gap-4">
-        <div className="inline-flex rounded-xl border bg-card p-1 shadow-sm">
+        <div className="inline-flex flex-wrap justify-center gap-1 rounded-xl border bg-card p-1 shadow-sm">
           {periods.map((period) => (
             <Button
               key={period.value}
@@ -122,11 +139,7 @@ export default function DashboardPage({ trades = [] }) {
         </div>
       </div>
       <p className="text-center text-sm text-muted-foreground -mt-4">
-        {totalTrades} trade{totalTrades !== 1 ? 's' : ''} · {
-          timePeriod === 'all' ? 'All time' :
-          timePeriod === 'daily' ? 'Last 24 hours' :
-          timePeriod === 'weekly' ? 'Last 7 days' : 'Last 30 days'
-        }
+        {totalTrades} trade{totalTrades !== 1 ? 's' : ''} · {currentPeriodLabel}
       </p>
 
       {/* Total Portfolio P&L - Hero KPI */}
