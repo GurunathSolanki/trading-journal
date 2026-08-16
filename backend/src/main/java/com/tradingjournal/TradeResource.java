@@ -15,8 +15,8 @@ public class TradeResource {
     TradeRepository repository;
 
     @GET
-    public List<Trade> getAll() {
-        return repository.listAll();
+    public List<Trade> getAll(@QueryParam("profile") String profile) {
+        return repository.listAll(profile);
     }
 
     @GET
@@ -57,6 +57,7 @@ public class TradeResource {
         entity.mfTradingAmount = trade.mfTradingAmount;
         entity.pnl = trade.pnl;
         entity.mfProfit = trade.mfProfit;
+        entity.profile = trade.profile;
 
         repository.update(entity);
         return entity;

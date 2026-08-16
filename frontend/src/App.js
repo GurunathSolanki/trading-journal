@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from "react";
+import React, { useState, useEffect, useRef, useCallback } from "react";
 import { BrowserRouter as Router, Routes, Route } from "react-router-dom";
 import JournalPage from "./JournalPage";
 import PerformancePage from "./PerformancePage";
@@ -7,7 +7,7 @@ import MarginCalculatorPage from "./MarginCalculatorPage";
 import SettingsPage from "./SettingsPage";
 import { ToastContainer, toast } from "react-toastify";
 import { NavLink } from "react-router-dom";
-import { Sun, Moon, LineChart, LayoutDashboard, BookOpen, BarChart3, Calculator, Settings } from "lucide-react";
+import { Sun, Moon, LineChart, LayoutDashboard, BookOpen, BarChart3, Calculator, Settings, User } from "lucide-react";
 import { getCompleteTrades } from "./lib/tradingUtils";
 import "./App.css";
 
@@ -15,7 +15,6 @@ import "./App.css";
 const API_BASE_URL = "/api";
 
 function AppContent() {
-  const fetchOnceRef = useRef(false);
   const [trades, setTrades] = useState([]);
   const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
@@ -38,6 +37,22 @@ function AppContent() {
   const [form, setForm] = useState(initialForm);
 
   const [editingId, setEditingId] = useState(null);
+  const [currentProfile, setCurrentProfile] = useState(() => {
+    return localStorage.getItem("profile") || "Guru";
+  });
+  const [profileDropdownOpen, setProfileDropdownOpen] = useState(false);
+  const dropdownRef = useRef(null);
+
+  useEffect(() => {
+    function handleClickOutside(event) {
+      if (dropdownRef.current && !dropdownRef.current.contains(event.target)) {
+        setProfileDropdownOpen(false);
+      }
+    }
+    document.addEventListener("mousedown", handleClickOutside);
+    return () => document.removeEventListener("mousedown", handleClickOutside);
+  }, []);
+
   const [darkMode, setDarkMode] = useState(() => {
     const saved = localStorage.getItem("theme");
     if (saved) return saved === "dark";
@@ -58,16 +73,10 @@ function AppContent() {
     return getCompleteTrades(tradesArray).sort((a, b) => new Date(a.exitDate) - new Date(b.exitDate));
   };
 
-  useEffect(() => {
-    if (fetchOnceRef.current) return;
-    fetchOnceRef.current = true;
-    fetchTrades();
-  }, []);
-
-  async function fetchTrades() {
+  const fetchTrades = useCallback(async () => {
     setLoading(true);
     try {
-      const response = await fetch(`${API_BASE_URL}/trades`);
+      const response = await fetch(`${API_BASE_URL}/trades?profile=${currentProfile}`);
       if (!response.ok) throw new Error("Failed to fetch trades");
       const data = await response.json();
       setTrades(data);
@@ -78,7 +87,12 @@ function AppContent() {
     } finally {
       setLoading(false);
     }
-  }
+  }, [currentProfile]);
+
+  useEffect(() => {
+    localStorage.setItem("profile", currentProfile);
+    fetchTrades();
+  }, [currentProfile, fetchTrades]);
 
   async function addTrade(e) {
     e.preventDefault();
@@ -97,7 +111,8 @@ function AppContent() {
       pnl: form.pnl === "" ? 0 : Number(form.pnl),
       mfProfit: form.mfProfit === "" ? 0 : Number(form.mfProfit),
       entryDate: form.entryDate || null,
-      exitDate: form.exitDate || null
+      exitDate: form.exitDate || null,
+      profile: currentProfile
     };
 
     const url = editingId ? `${API_BASE_URL}/trades/${editingId}` : `${API_BASE_URL}/trades`;
@@ -251,6 +266,46 @@ function AppContent() {
               ))}
             </div>
             <div className="flex items-center gap-2">
+              <div className="relative flex items-center" ref={dropdownRef}>
+                <button
+                  type="button"
+                  onClick={() => setProfileDropdownOpen(!profileDropdownOpen)}
+                  className="flex items-center gap-2 pl-3 pr-3 py-2 bg-transparent text-sm font-medium text-muted-foreground hover:text-foreground hover:bg-accent/10 rounded-xl transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-primary/20"
+                >
+                  <User className="h-4 w-4" />
+                  <span>{currentProfile}</span>
+                  <svg className={`h-3.5 w-3.5 transition-transform duration-200 ${profileDropdownOpen ? 'rotate-180' : ''}`} fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" viewBox="0 0 24 24">
+                    <polyline points="6 9 12 15 18 9"></polyline>
+                  </svg>
+                </button>
+                
+                {profileDropdownOpen && (
+                  <div className="absolute top-full mt-1 right-0 w-40 rounded-xl border border-border/80 bg-background/95 backdrop-blur-md shadow-lg overflow-hidden animate-in fade-in slide-in-from-top-1 z-50">
+                    <div className="p-1.5 flex flex-col gap-0.5">
+                      {["Guru", "Shraddha"].map((profile) => (
+                        <button
+                          key={profile}
+                          type="button"
+                          onClick={() => {
+                            setCurrentProfile(profile);
+                            setProfileDropdownOpen(false);
+                          }}
+                          className={`w-full text-left px-3 py-2 rounded-lg text-sm font-medium transition-colors flex items-center justify-between ${
+                            currentProfile === profile 
+                              ? 'bg-primary/10 text-primary' 
+                              : 'text-muted-foreground hover:bg-accent hover:text-foreground'
+                          }`}
+                        >
+                          {profile}
+                          {currentProfile === profile && (
+                            <div className="h-1.5 w-1.5 rounded-full bg-primary" />
+                          )}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                )}
+              </div>
               <button
                 type="button"
                 onClick={() => setDarkMode(!darkMode)}
@@ -277,7 +332,7 @@ function AppContent() {
       {/* Main Content */}
       <main className="max-w-7xl mx-auto py-8 px-4 sm:px-6 lg:px-8 pb-28 sm:pb-10">
         <Routes>
-          <Route path="/dashboard" element={<DashboardPage trades={getCompleteTradesFiltered(trades)} />} />
+          <Route path="/dashboard" element={<DashboardPage trades={getCompleteTradesFiltered(trades)} currentProfile={currentProfile} />} />
           <Route path="/" element={
             <JournalPage
               trades={trades}
@@ -290,9 +345,10 @@ function AppContent() {
               editingId={editingId}
               saveError={saveError}
               setSaveError={setSaveError}
+              currentProfile={currentProfile}
             />
           } />
-          <Route path="/performance" element={<PerformancePage trades={getCompleteTradesFiltered(trades)} />} />
+          <Route path="/performance" element={<PerformancePage trades={getCompleteTradesFiltered(trades)} currentProfile={currentProfile} />} />
           <Route path="/margin-calculator" element={<MarginCalculatorPage />} />
           <Route path="/settings" element={<SettingsPage />} />
         </Routes>

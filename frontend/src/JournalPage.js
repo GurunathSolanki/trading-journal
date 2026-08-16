@@ -7,7 +7,7 @@ import { Input } from "./components/ui/input";
 import { Label } from "./components/ui/label";
 import { formatIndianNumber } from "./lib/utils";
 
-export default function JournalPage({ trades = [], form = {}, handleChange, addTrade, startEdit, cancelEdit, submitting = false, editingId, saveError = "", setSaveError }) {
+export default function JournalPage({ trades = [], form = {}, handleChange, addTrade, startEdit, cancelEdit, submitting = false, editingId, saveError = "", setSaveError, currentProfile }) {
     const [sortField, setSortField] = useState('entryDate');
     const [sortOrder, setSortOrder] = useState('desc');
     const [filter, setFilter] = useState('all');
@@ -230,28 +230,30 @@ export default function JournalPage({ trades = [], form = {}, handleChange, addT
                         </div>
 
                         {/* Mutual Fund Metrics Section */}
-                        <div className="space-y-4">
-                            <div className="flex items-center gap-2 pb-1 border-b">
-                                <div className="flex items-center justify-center w-6 h-6 rounded-md bg-purple-100 dark:bg-purple-900/30">
-                                    <TrendingUp className="h-3.5 w-3.5 text-purple-600 dark:text-purple-400" />
+                        {currentProfile === 'Guru' && (
+                            <div className="space-y-4">
+                                <div className="flex items-center gap-2 pb-1 border-b">
+                                    <div className="flex items-center justify-center w-6 h-6 rounded-md bg-purple-100 dark:bg-purple-900/30">
+                                        <TrendingUp className="h-3.5 w-3.5 text-purple-600 dark:text-purple-400" />
+                                    </div>
+                                    <h3 className="text-sm font-semibold text-foreground/80 uppercase tracking-wider">Mutual Fund Metrics</h3>
                                 </div>
-                                <h3 className="text-sm font-semibold text-foreground/80 uppercase tracking-wider">Mutual Fund Metrics</h3>
+                                <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                                    <div className="space-y-2">
+                                        <Label htmlFor="mfTradingAmount">MF Investment Amount</Label>
+                                        <Input id="mfTradingAmount" type="text" placeholder="Investment amount" value={displayValues.mfTradingAmount} onChange={(e) => handleInputChange("mfTradingAmount", e.target.value)} disabled={submitting} />
+                                    </div>
+                                    <div className="space-y-2">
+                                        <Label htmlFor="pnl">P&L Amount</Label>
+                                        <Input id="pnl" type="text" placeholder="Profit or loss" value={displayValues.pnl} onChange={(e) => handleInputChange("pnl", e.target.value)} disabled={submitting} />
+                                    </div>
+                                    <div className="space-y-2">
+                                        <Label htmlFor="mfProfit">MF Annualized Return (%)</Label>
+                                        <Input id="mfProfit" type="number" value={form.mfProfit || ""} readOnly className="bg-muted/50 border-dashed font-mono-data" />
+                                    </div>
+                                </div>
                             </div>
-                            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                                <div className="space-y-2">
-                                    <Label htmlFor="mfTradingAmount">MF Investment Amount</Label>
-                                    <Input id="mfTradingAmount" type="text" placeholder="Investment amount" value={displayValues.mfTradingAmount} onChange={(e) => handleInputChange("mfTradingAmount", e.target.value)} disabled={submitting} />
-                                </div>
-                                <div className="space-y-2">
-                                    <Label htmlFor="pnl">P&L Amount</Label>
-                                    <Input id="pnl" type="text" placeholder="Profit or loss" value={displayValues.pnl} onChange={(e) => handleInputChange("pnl", e.target.value)} disabled={submitting} />
-                                </div>
-                                <div className="space-y-2">
-                                    <Label htmlFor="mfProfit">MF Annualized Return (%)</Label>
-                                    <Input id="mfProfit" type="number" value={form.mfProfit || ""} readOnly className="bg-muted/50 border-dashed font-mono-data" />
-                                </div>
-                            </div>
-                        </div>
+                        )}
 
                         {/* Submit Buttons */}
                         <div className="flex flex-col sm:flex-row gap-3 pt-2">
@@ -371,18 +373,22 @@ export default function JournalPage({ trades = [], form = {}, handleChange, addT
                                                     <p className="text-xs text-muted-foreground font-medium">Actual P&L</p>
                                                     <p className="font-mono-data font-medium">{formatIndianNumber(t.actualProfit)}</p>
                                                 </div>
-                                                <div className="space-y-0.5">
-                                                    <p className="text-xs text-muted-foreground font-medium">MF Amount</p>
-                                                    <p className="font-mono-data font-medium">{formatIndianNumber(t.mfTradingAmount)}</p>
-                                                </div>
-                                                <div className="space-y-0.5">
-                                                    <p className="text-xs text-muted-foreground font-medium">MF P&L</p>
-                                                    <p className="font-mono-data font-medium">{formatIndianNumber(t.pnl)}</p>
-                                                </div>
-                                                <div className="space-y-0.5">
-                                                    <p className="text-xs text-muted-foreground font-medium">MF Return</p>
-                                                    <p className="font-mono-data font-medium">{t.mfProfit}%</p>
-                                                </div>
+                                                {currentProfile === 'Guru' && (
+                                                    <>
+                                                        <div className="space-y-0.5">
+                                                            <p className="text-xs text-muted-foreground font-medium">MF Amount</p>
+                                                            <p className="font-mono-data font-medium">{formatIndianNumber(t.mfTradingAmount)}</p>
+                                                        </div>
+                                                        <div className="space-y-0.5">
+                                                            <p className="text-xs text-muted-foreground font-medium">MF P&L</p>
+                                                            <p className="font-mono-data font-medium">{formatIndianNumber(t.pnl)}</p>
+                                                        </div>
+                                                        <div className="space-y-0.5">
+                                                            <p className="text-xs text-muted-foreground font-medium">MF Return</p>
+                                                            <p className="font-mono-data font-medium">{t.mfProfit}%</p>
+                                                        </div>
+                                                    </>
+                                                )}
                                             </div>
                                         )}
                                     </div>
@@ -404,16 +410,16 @@ export default function JournalPage({ trades = [], form = {}, handleChange, addT
                                     <th className="text-right p-3 font-semibold text-xs uppercase tracking-wider text-muted-foreground sticky top-0 bg-muted/90 backdrop-blur z-10">Actual P&L</th>
                                     <th className="text-right p-3 font-semibold text-xs uppercase tracking-wider text-muted-foreground sticky top-0 bg-muted/90 backdrop-blur z-10">Total P&L</th>
                                     <th className="text-right p-3 font-semibold text-xs uppercase tracking-wider text-muted-foreground sticky top-0 bg-muted/90 backdrop-blur z-10">Return %</th>
-                                    <th className="text-right p-3 font-semibold text-xs uppercase tracking-wider text-muted-foreground sticky top-0 bg-muted/90 backdrop-blur z-10">MF Amt</th>
-                                    <th className="text-right p-3 font-semibold text-xs uppercase tracking-wider text-muted-foreground sticky top-0 bg-muted/90 backdrop-blur z-10">MF P&L</th>
-                                    <th className="text-right p-3 font-semibold text-xs uppercase tracking-wider text-muted-foreground sticky top-0 bg-muted/90 backdrop-blur z-10">MF Return</th>
+                                    {currentProfile === 'Guru' && <th className="text-right p-3 font-semibold text-xs uppercase tracking-wider text-muted-foreground sticky top-0 bg-muted/90 backdrop-blur z-10">MF Amt</th>}
+                                    {currentProfile === 'Guru' && <th className="text-right p-3 font-semibold text-xs uppercase tracking-wider text-muted-foreground sticky top-0 bg-muted/90 backdrop-blur z-10">MF P&L</th>}
+                                    {currentProfile === 'Guru' && <th className="text-right p-3 font-semibold text-xs uppercase tracking-wider text-muted-foreground sticky top-0 bg-muted/90 backdrop-blur z-10">MF Return</th>}
                                     <th className="text-center p-3 font-semibold text-xs uppercase tracking-wider text-muted-foreground sticky top-0 bg-muted/90 backdrop-blur z-10" style={{minWidth: '80px'}}>Actions</th>
                                 </tr>
                             </thead>
                             <tbody>
                                 {sortedTrades.length === 0 ? (
                                     <tr>
-                                        <td colSpan="12" className="p-12 text-center text-muted-foreground italic">No trades yet — add your first trade to start tracking!</td>
+                                        <td colSpan={currentProfile === 'Guru' ? "12" : "9"} className="p-12 text-center text-muted-foreground italic">No trades yet — add your first trade to start tracking!</td>
                                     </tr>
                                 ) : (
                                     sortedTrades.map((t, idx) => (
@@ -435,9 +441,9 @@ export default function JournalPage({ trades = [], form = {}, handleChange, addT
                                                 </span>
                                             </td>
                                             <td className="p-3 text-right font-mono-data text-sm">{t.percent}%</td>
-                                            <td className="p-3 text-right font-mono-data text-sm">{formatIndianNumber(t.mfTradingAmount)}</td>
-                                            <td className="p-3 text-right font-mono-data text-sm">{formatIndianNumber(t.pnl)}</td>
-                                            <td className="p-3 text-right font-mono-data text-sm">{t.mfProfit}</td>
+                                            {currentProfile === 'Guru' && <td className="p-3 text-right font-mono-data text-sm">{formatIndianNumber(t.mfTradingAmount)}</td>}
+                                            {currentProfile === 'Guru' && <td className="p-3 text-right font-mono-data text-sm">{formatIndianNumber(t.pnl)}</td>}
+                                            {currentProfile === 'Guru' && <td className="p-3 text-right font-mono-data text-sm">{t.mfProfit}</td>}
                                             <td className="p-3 text-center">
                                                 <Button variant="ghost" size="sm" onClick={() => startEdit(t)} disabled={submitting} className="h-8 px-2">
                                                     <Edit className="h-3.5 w-3.5 mr-1" />

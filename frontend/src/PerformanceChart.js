@@ -23,7 +23,7 @@ const getPLColor = (amount) => (amount >= 0 ? 'text-green-600' : 'text-red-600')
 const getPLIcon = (amount) =>
   amount >= 0 ? <ArrowUpIcon className="h-4 w-4 text-green-600" /> : <ArrowDownIcon className="h-4 w-4 text-red-600" />;
 
-export default function PerformanceChart({ trades }) {
+export default function PerformanceChart({ trades, currentProfile }) {
   const [showAbsolute, setShowAbsolute] = useState(false);
 
   const sortedTrades = useMemo(
@@ -107,7 +107,7 @@ export default function PerformanceChart({ trades }) {
         fill: false,
         borderWidth: 2.5,
       },
-      {
+      ...(currentProfile === 'Guru' ? [{
         label: showAbsolute ? 'MF P&L' : 'MF (Growth of ₹100)',
         data: showAbsolute ? computed.mfCum : computed.mfGrowth,
         borderColor: 'hsl(42, 87%, 50%)',
@@ -118,7 +118,7 @@ export default function PerformanceChart({ trades }) {
         tension: 0.3,
         fill: false,
         borderWidth: 2.5,
-      },
+      }] : []),
     ],
   };
 
@@ -137,8 +137,8 @@ export default function PerformanceChart({ trades }) {
       title: {
         display: true,
         text: isGrowthMode
-          ? 'Options vs Mutual Funds — Growth of ₹100'
-          : 'Options vs Mutual Funds — Cumulative P&L',
+          ? (currentProfile === 'Guru' ? 'Options vs Mutual Funds — Growth of ₹100' : 'Options — Growth of ₹100')
+          : (currentProfile === 'Guru' ? 'Options vs Mutual Funds — Cumulative P&L' : 'Options — Cumulative P&L'),
         font: { family: 'Inter, sans-serif', size: 14, weight: '600' },
         padding: { bottom: 20 },
         color: 'hsl(24, 10%, 10%)',
@@ -182,7 +182,7 @@ export default function PerformanceChart({ trades }) {
   return (
     <div className="space-y-6">
       {trades.length > 0 && (
-        <div className="grid gap-4 md:grid-cols-3">
+        <div className={`grid gap-4 ${currentProfile === 'Guru' ? 'md:grid-cols-3' : 'md:grid-cols-1'}`}>
           <Card>
             <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
               <CardTitle className="text-sm font-medium">Avg Options Annualized</CardTitle>
@@ -197,36 +197,40 @@ export default function PerformanceChart({ trades }) {
               </div>
             </CardContent>
           </Card>
-          <Card>
-            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-              <CardTitle className="text-sm font-medium">Avg MF Annualized</CardTitle>
-              <div className="flex items-center justify-center w-8 h-8 rounded-lg bg-purple-100 dark:bg-purple-900/30">
-                <TrendingUp className="h-4 w-4 text-purple-600 dark:text-purple-400" />
-              </div>
-            </CardHeader>
-            <CardContent>
-              <div className={`text-2xl font-bold font-mono-data ${getPLColor(computed.avgMfAnn)}`}>
-                {getPLIcon(computed.avgMfAnn)}
-                <span className="ml-1">{computed.avgMfAnn.toFixed(2)}%</span>
-              </div>
-            </CardContent>
-          </Card>
-          <Card className="border-amber-200/50 dark:border-amber-900/50 bg-gradient-to-br from-amber-50/50 to-transparent dark:from-amber-950/20 dark:to-transparent">
-            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-              <CardTitle className="text-sm font-medium">Leader</CardTitle>
-              <div className="flex items-center justify-center w-8 h-8 rounded-lg bg-amber-100 dark:bg-amber-900/30">
-                <TrendingUp className="h-4 w-4 text-amber-600 dark:text-amber-400" />
-              </div>
-            </CardHeader>
-            <CardContent>
-              <div className="flex items-center gap-2">
-                <span className="text-2xl font-bold">{winner}</span>
-                <span className={`text-sm font-medium ${getPLColor(computed.avgOptAnn - computed.avgMfAnn)}`}>
-                  {` ${Math.abs(computed.avgOptAnn - computed.avgMfAnn).toFixed(2)}% ahead`}
-                </span>
-              </div>
-            </CardContent>
-          </Card>
+          {currentProfile === 'Guru' && (
+            <>
+              <Card>
+                <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                  <CardTitle className="text-sm font-medium">Avg MF Annualized</CardTitle>
+                  <div className="flex items-center justify-center w-8 h-8 rounded-lg bg-purple-100 dark:bg-purple-900/30">
+                    <TrendingUp className="h-4 w-4 text-purple-600 dark:text-purple-400" />
+                  </div>
+                </CardHeader>
+                <CardContent>
+                  <div className={`text-2xl font-bold font-mono-data ${getPLColor(computed.avgMfAnn)}`}>
+                    {getPLIcon(computed.avgMfAnn)}
+                    <span className="ml-1">{computed.avgMfAnn.toFixed(2)}%</span>
+                  </div>
+                </CardContent>
+              </Card>
+              <Card className="border-amber-200/50 dark:border-amber-900/50 bg-gradient-to-br from-amber-50/50 to-transparent dark:from-amber-950/20 dark:to-transparent">
+                <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                  <CardTitle className="text-sm font-medium">Leader</CardTitle>
+                  <div className="flex items-center justify-center w-8 h-8 rounded-lg bg-amber-100 dark:bg-amber-900/30">
+                    <TrendingUp className="h-4 w-4 text-amber-600 dark:text-amber-400" />
+                  </div>
+                </CardHeader>
+                <CardContent>
+                  <div className="flex items-center gap-2">
+                    <span className="text-2xl font-bold">{winner}</span>
+                    <span className={`text-sm font-medium ${getPLColor(computed.avgOptAnn - computed.avgMfAnn)}`}>
+                      {` ${Math.abs(computed.avgOptAnn - computed.avgMfAnn).toFixed(2)}% ahead`}
+                    </span>
+                  </div>
+                </CardContent>
+              </Card>
+            </>
+          )}
         </div>
       )}
 

@@ -2,12 +2,12 @@ import PerformanceChart from "./PerformanceChart";
 import { Card, CardContent, CardHeader, CardTitle } from "./components/ui/card";
 import { BarChart3 } from "lucide-react";
 
-export default function PerformancePage({ trades }) {
+export default function PerformancePage({ trades, currentProfile }) {
   return (
     <div className="space-y-8 animate-in">
       <div className="text-center space-y-2">
         <h1 className="text-3xl font-bold tracking-tight">Performance Analysis</h1>
-        <p className="text-muted-foreground">Compare Options vs Mutual Fund performance — Growth of ₹100</p>
+        <p className="text-muted-foreground">{currentProfile === 'Guru' ? 'Compare Options vs Mutual Fund performance — Growth of ₹100' : 'Options performance — Growth of ₹100'}</p>
       </div>
       <Card>
         <CardHeader>
@@ -22,7 +22,7 @@ export default function PerformancePage({ trades }) {
           </div>
         </CardHeader>
         <CardContent>
-          <PerformanceChart trades={trades} />
+          <PerformanceChart trades={trades} currentProfile={currentProfile} />
         </CardContent>
       </Card>
     </div>

@@ -14,14 +14,22 @@ public class TradeRepository {
     @Inject
     DataSource dataSource;
 
-    public List<Trade> listAll() {
+    public List<Trade> listAll(String profile) {
         List<Trade> trades = new ArrayList<>();
-        String sql = "SELECT * FROM trading ORDER BY id";
+        String sql = "SELECT * FROM trading";
+        if (profile != null && !profile.trim().isEmpty()) {
+            sql += " WHERE profile = ?";
+        }
+        sql += " ORDER BY id";
         try (Connection conn = dataSource.getConnection();
-             Statement stmt = conn.createStatement();
-             ResultSet rs = stmt.executeQuery(sql)) {
-            while (rs.next()) {
-                trades.add(mapTrade(rs));
+             PreparedStatement stmt = conn.prepareStatement(sql)) {
+            if (profile != null && !profile.trim().isEmpty()) {
+                stmt.setString(1, profile);
+            }
+            try (ResultSet rs = stmt.executeQuery()) {
+                while (rs.next()) {
+                    trades.add(mapTrade(rs));
+                }
             }
         } catch (SQLException e) {
             throw new RuntimeException(e);
@@ -49,8 +57,8 @@ public class TradeRepository {
         String sql = """
             INSERT INTO trading (entry_date, exit_date, options_trading_amount, required_profit,
                                  interest, actual_profit, total_profit, percent,
-                                 mf_trading_amount, pnl, mf_profit)
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                                 mf_trading_amount, pnl, mf_profit, profile)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
             RETURNING id
             """;
         try (Connection conn = dataSource.getConnection();
@@ -72,13 +80,13 @@ public class TradeRepository {
             UPDATE trading SET entry_date = ?, exit_date = ?, options_trading_amount = ?,
                                required_profit = ?, interest = ?, actual_profit = ?,
                                total_profit = ?, percent = ?, mf_trading_amount = ?,
-                               pnl = ?, mf_profit = ?
+                               pnl = ?, mf_profit = ?, profile = ?
             WHERE id = ?
             """;
         try (Connection conn = dataSource.getConnection();
              PreparedStatement stmt = conn.prepareStatement(sql)) {
             setTradeParams(stmt, trade);
-            stmt.setLong(12, trade.id);
+            stmt.setLong(13, trade.id);
             stmt.executeUpdate();
         } catch (SQLException e) {
             throw new RuntimeException(e);
@@ -110,6 +118,7 @@ public class TradeRepository {
         t.mfTradingAmount = getLong(rs, "mf_trading_amount");
         t.pnl = getLong(rs, "pnl");
         t.mfProfit = getFloat(rs, "mf_profit");
+        t.profile = rs.getString("profile");
         return t;
     }
 
@@ -125,6 +134,7 @@ public class TradeRepository {
         stmt.setObject(9, t.mfTradingAmount);
         stmt.setObject(10, t.pnl);
         stmt.setObject(11, t.mfProfit);
+        stmt.setObject(12, t.profile != null ? t.profile : "Guru");
     }
 
     private Long getLong(ResultSet rs, String column) throws SQLException {

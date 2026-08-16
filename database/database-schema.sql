@@ -11,5 +11,6 @@ create table public.trading (
   mf_trading_amount bigint null,
   pnl bigint null,
   mf_profit real null,
+  profile varchar(50) not null default 'Guru',
   constraint trading_pkey primary key (id)
 ) TABLESPACE pg_default;

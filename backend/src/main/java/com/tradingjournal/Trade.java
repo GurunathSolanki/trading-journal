@@ -15,4 +15,5 @@ public class Trade {
     public Long mfTradingAmount;
     public Long pnl;
     public Float mfProfit;
+    public String profile;
 }
