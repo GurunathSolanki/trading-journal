@@ -100,6 +100,7 @@ function AppContent() {
       let url = `${API_BASE_URL}/trades?profile=${currentProfile}`;
       if (fromDate) url += `&fromDate=${fromDate}`;
       if (toDate) url += `&toDate=${toDate}`;
+      console.log('[fetchTrades] period:', period, '| url:', url);
       const response = await fetch(url);
       if (!response.ok) throw new Error("Failed to fetch trades");
       const data = await response.json();
