@@ -93,15 +93,10 @@ function AppContent() {
     return getCompleteTrades(tradesArray).sort((a, b) => new Date(a.exitDate) - new Date(b.exitDate));
   };
 
-  const selectedPeriodRef = useRef(selectedPeriod);
-  useEffect(() => {
-    selectedPeriodRef.current = selectedPeriod;
-  }, [selectedPeriod]);
-
-  const fetchTrades = useCallback(async () => {
+  const fetchTrades = useCallback(async (period) => {
     setLoading(true);
     try {
-      const { fromDate, toDate } = getPeriodDates(selectedPeriodRef.current);
+      const { fromDate, toDate } = getPeriodDates(period);
       let url = `${API_BASE_URL}/trades?profile=${currentProfile}`;
       if (fromDate) url += `&fromDate=${fromDate}`;
       if (toDate) url += `&toDate=${toDate}`;
@@ -120,12 +115,13 @@ function AppContent() {
 
   useEffect(() => {
     localStorage.setItem("profile", currentProfile);
-    fetchTrades();
+    fetchTrades(selectedPeriod);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [currentProfile, fetchTrades]);
 
   // Re-fetch when selected period changes
   useEffect(() => {
-    fetchTrades();
+    fetchTrades(selectedPeriod);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [selectedPeriod]);
 
@@ -169,7 +165,7 @@ function AppContent() {
       setForm(initialForm);
       toast.success(editingId ? "Trade updated successfully." : "Trade added successfully.");
       setEditingId(null);
-      fetchTrades();
+      fetchTrades(selectedPeriod);
     } catch (error) {
       console.error("Trade save failed", error);
       setSaveError(error.message);
