@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef, useCallback } from "react";
+import React, { useState, useEffect, useRef } from "react";
 import { BrowserRouter as Router, Routes, Route } from "react-router-dom";
 import JournalPage from "./JournalPage";
 import PerformancePage from "./PerformancePage";
@@ -93,14 +93,13 @@ function AppContent() {
     return getCompleteTrades(tradesArray).sort((a, b) => new Date(a.exitDate) - new Date(b.exitDate));
   };
 
-  const fetchTrades = useCallback(async (period) => {
+  const fetchTrades = async (profile, period) => {
     setLoading(true);
     try {
       const { fromDate, toDate } = getPeriodDates(period);
-      let url = `${API_BASE_URL}/trades?profile=${currentProfile}`;
+      let url = `${API_BASE_URL}/trades?profile=${profile}`;
       if (fromDate) url += `&fromDate=${fromDate}`;
       if (toDate) url += `&toDate=${toDate}`;
-      console.log('[fetchTrades] period:', period, '| url:', url);
       const response = await fetch(url);
       if (!response.ok) throw new Error("Failed to fetch trades");
       const data = await response.json();
@@ -112,19 +111,13 @@ function AppContent() {
     } finally {
       setLoading(false);
     }
-  }, [currentProfile]);
+  };
 
   useEffect(() => {
     localStorage.setItem("profile", currentProfile);
-    fetchTrades(selectedPeriod);
+    fetchTrades(currentProfile, selectedPeriod);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [currentProfile, fetchTrades]);
-
-  // Re-fetch when selected period changes
-  useEffect(() => {
-    fetchTrades(selectedPeriod);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [selectedPeriod]);
+  }, [currentProfile, selectedPeriod]);
 
   async function addTrade(e) {
     e.preventDefault();
@@ -166,7 +159,7 @@ function AppContent() {
       setForm(initialForm);
       toast.success(editingId ? "Trade updated successfully." : "Trade added successfully.");
       setEditingId(null);
-      fetchTrades(selectedPeriod);
+      fetchTrades(currentProfile, selectedPeriod);
     } catch (error) {
       console.error("Trade save failed", error);
       setSaveError(error.message);
