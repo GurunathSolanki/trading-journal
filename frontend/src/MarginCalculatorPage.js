@@ -7,7 +7,7 @@ import { Button } from "./components/ui/button";
 import { formatIndianNumber } from "./lib/utils";
 
 export const LOT_SIZE = 65;
-export const ORDER_SIZE = 3510;
+export const ORDER_SIZE = 1755;
 
 export function calculateMarginResults(marginForOneOrder, totalMarginAvailable, totalPoints) {
   if (!marginForOneOrder || !totalMarginAvailable || !totalPoints) {

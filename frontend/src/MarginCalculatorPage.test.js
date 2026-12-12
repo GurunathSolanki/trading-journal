@@ -78,12 +78,12 @@ describe('MarginCalculatorPage', () => {
       expect(LOT_SIZE).toBe(65);
     });
 
-    test('ORDER_SIZE is 3510', () => {
-      expect(ORDER_SIZE).toBe(3510);
+    test('ORDER_SIZE is 1755', () => {
+      expect(ORDER_SIZE).toBe(1755);
     });
 
     test('lots per order is 27', () => {
-      expect(ORDER_SIZE / LOT_SIZE).toBe(54);
+      expect(ORDER_SIZE / LOT_SIZE).toBe(27);
     });
   });
 });
