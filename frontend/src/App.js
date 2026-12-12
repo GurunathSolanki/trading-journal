@@ -93,10 +93,15 @@ function AppContent() {
     return getCompleteTrades(tradesArray).sort((a, b) => new Date(a.exitDate) - new Date(b.exitDate));
   };
 
+  const selectedPeriodRef = useRef(selectedPeriod);
+  useEffect(() => {
+    selectedPeriodRef.current = selectedPeriod;
+  }, [selectedPeriod]);
+
   const fetchTrades = useCallback(async () => {
     setLoading(true);
     try {
-      const { fromDate, toDate } = getPeriodDates(selectedPeriod);
+      const { fromDate, toDate } = getPeriodDates(selectedPeriodRef.current);
       let url = `${API_BASE_URL}/trades?profile=${currentProfile}`;
       if (fromDate) url += `&fromDate=${fromDate}`;
       if (toDate) url += `&toDate=${toDate}`;
@@ -111,12 +116,18 @@ function AppContent() {
     } finally {
       setLoading(false);
     }
-  }, [currentProfile, selectedPeriod]);
+  }, [currentProfile]);
 
   useEffect(() => {
     localStorage.setItem("profile", currentProfile);
     fetchTrades();
-  }, [currentProfile, selectedPeriod, fetchTrades]);
+  }, [currentProfile, fetchTrades]);
+
+  // Re-fetch when selected period changes
+  useEffect(() => {
+    fetchTrades();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [selectedPeriod]);
 
   async function addTrade(e) {
     e.preventDefault();
