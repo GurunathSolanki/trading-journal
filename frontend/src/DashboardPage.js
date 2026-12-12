@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React from "react";
 import { Link } from "react-router-dom";
 import {
   ArrowUpIcon,
@@ -18,24 +18,9 @@ import { Button } from "./components/ui/button";
 import { formatIndianNumber } from "./lib/utils";
 import { calculateVolatility, calculateSharpeRatio } from "./lib/tradingUtils";
 
-export default function DashboardPage({ trades = [], currentProfile }) {
-  const [timePeriod, setTimePeriod] = useState('all');
-
-  const getFilteredTrades = () => {
-    if (timePeriod === 'all') return trades;
-    
-    return trades.filter(trade => {
-      const exitDate = trade.exitDate || trade.exit_date;
-      if (!exitDate) return false;
-      const tradeDate = new Date(exitDate);
-      const year = tradeDate.getFullYear();
-      const month = tradeDate.getMonth(); // 0 is Jan, 3 is Apr
-      const fy = month >= 3 ? `fy-${year}-${year + 1}` : `fy-${year - 1}-${year}`;
-      return fy === timePeriod;
-    });
-  };
-
-  const filteredTrades = getFilteredTrades();
+export default function DashboardPage({ trades = [], currentProfile, selectedPeriod, onPeriodChange }) {
+  // trades are already filtered by App.js for the selected period — use them directly
+  const filteredTrades = trades;
   const totalTrades = filteredTrades.length;
 
   const totalOptionsPL = filteredTrades.reduce((sum, t) => sum + parseFloat(t.totalProfit || t.total_profit || 0), 0);
@@ -65,7 +50,14 @@ export default function DashboardPage({ trades = [], currentProfile }) {
   const formatCurrency = (amount) => `₹${formatIndianNumber(amount)}`;
 
   const periods = React.useMemo(() => {
-    const fySet = new Set();
+    // Derive current FY key
+    const today = new Date();
+    const yr = today.getFullYear();
+    const mo = today.getMonth();
+    const currentFY = mo >= 3 ? `fy-${yr}-${yr + 1}` : `fy-${yr - 1}-${yr}`;
+
+    // Build set of FY keys from loaded trades (already filtered, so we also add current FY)
+    const fySet = new Set([currentFY]);
     trades.forEach(trade => {
       const exitDate = trade.exitDate || trade.exit_date;
       if (exitDate) {
@@ -90,7 +82,7 @@ export default function DashboardPage({ trades = [], currentProfile }) {
     ];
   }, [trades]);
 
-  const currentPeriodLabel = periods.find(p => p.value === timePeriod)?.label || 'All Time';
+  const currentPeriodLabel = periods.find(p => p.value === selectedPeriod)?.label || 'All Time';
 
   if (trades.length === 0) {
     return (
@@ -128,9 +120,9 @@ export default function DashboardPage({ trades = [], currentProfile }) {
           {periods.map((period) => (
             <Button
               key={period.value}
-              variant={timePeriod === period.value ? "default" : "ghost"}
+              variant={selectedPeriod === period.value ? "default" : "ghost"}
               size="sm"
-              onClick={() => setTimePeriod(period.value)}
+              onClick={() => onPeriodChange(period.value)}
               className="capitalize"
             >
               {period.label}

@@ -15,8 +15,15 @@ public class TradeResource {
     TradeRepository repository;
 
     @GET
-    public List<Trade> getAll(@QueryParam("profile") String profile) {
-        return repository.listAll(profile);
+    public List<Trade> getAll(
+            @QueryParam("profile") String profile,
+            @QueryParam("fromDate") String fromDate,
+            @QueryParam("toDate") String toDate) {
+        java.time.LocalDate from = fromDate != null && !fromDate.isEmpty()
+                ? java.time.LocalDate.parse(fromDate) : null;
+        java.time.LocalDate to = toDate != null && !toDate.isEmpty()
+                ? java.time.LocalDate.parse(toDate) : null;
+        return repository.listAll(profile, from, to);
     }
 
     @GET

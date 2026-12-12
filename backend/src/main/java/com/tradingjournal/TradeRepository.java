@@ -14,17 +14,34 @@ public class TradeRepository {
     @Inject
     DataSource dataSource;
 
-    public List<Trade> listAll(String profile) {
+    public List<Trade> listAll(String profile, LocalDate fromDate, LocalDate toDate) {
         List<Trade> trades = new ArrayList<>();
-        String sql = "SELECT * FROM trading";
+        List<Object> params = new ArrayList<>();
+        List<String> conditions = new ArrayList<>();
+
         if (profile != null && !profile.trim().isEmpty()) {
-            sql += " WHERE profile = ?";
+            conditions.add("profile = ?");
+            params.add(profile);
+        }
+        if (fromDate != null) {
+            conditions.add("exit_date >= ?");
+            params.add(fromDate);
+        }
+        if (toDate != null) {
+            conditions.add("exit_date <= ?");
+            params.add(toDate);
+        }
+
+        String sql = "SELECT * FROM trading";
+        if (!conditions.isEmpty()) {
+            sql += " WHERE " + String.join(" AND ", conditions);
         }
         sql += " ORDER BY id";
+
         try (Connection conn = dataSource.getConnection();
              PreparedStatement stmt = conn.prepareStatement(sql)) {
-            if (profile != null && !profile.trim().isEmpty()) {
-                stmt.setString(1, profile);
+            for (int i = 0; i < params.size(); i++) {
+                stmt.setObject(i + 1, params.get(i));
             }
             try (ResultSet rs = stmt.executeQuery()) {
                 while (rs.next()) {

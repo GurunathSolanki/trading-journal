@@ -14,9 +14,29 @@ import "./App.css";
 // API Base URL
 const API_BASE_URL = "/api";
 
+// Returns the FY key for the current date, e.g. "fy-2026-2027"
+function getCurrentFYKey() {
+  const today = new Date();
+  const year = today.getFullYear();
+  const month = today.getMonth(); // 0-indexed, 3 = April
+  return month >= 3 ? `fy-${year}-${year + 1}` : `fy-${year - 1}-${year}`;
+}
+
+// Given a period key ("all" or "fy-YYYY-YYYY"), returns { fromDate, toDate } ISO strings or nulls
+function getPeriodDates(period) {
+  if (!period || period === 'all') return { fromDate: null, toDate: null };
+  const [, start] = period.split('-');
+  const startYear = parseInt(start, 10);
+  return {
+    fromDate: `${startYear}-04-01`,
+    toDate: `${startYear + 1}-03-31`,
+  };
+}
+
 function AppContent() {
   const [trades, setTrades] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [selectedPeriod, setSelectedPeriod] = useState(() => getCurrentFYKey());
   const [submitting, setSubmitting] = useState(false);
   const [saveError, setSaveError] = useState("");
 
@@ -76,7 +96,11 @@ function AppContent() {
   const fetchTrades = useCallback(async () => {
     setLoading(true);
     try {
-      const response = await fetch(`${API_BASE_URL}/trades?profile=${currentProfile}`);
+      const { fromDate, toDate } = getPeriodDates(selectedPeriod);
+      let url = `${API_BASE_URL}/trades?profile=${currentProfile}`;
+      if (fromDate) url += `&fromDate=${fromDate}`;
+      if (toDate) url += `&toDate=${toDate}`;
+      const response = await fetch(url);
       if (!response.ok) throw new Error("Failed to fetch trades");
       const data = await response.json();
       setTrades(data);
@@ -87,12 +111,12 @@ function AppContent() {
     } finally {
       setLoading(false);
     }
-  }, [currentProfile]);
+  }, [currentProfile, selectedPeriod]);
 
   useEffect(() => {
     localStorage.setItem("profile", currentProfile);
     fetchTrades();
-  }, [currentProfile, fetchTrades]);
+  }, [currentProfile, selectedPeriod, fetchTrades]);
 
   async function addTrade(e) {
     e.preventDefault();
@@ -332,7 +356,7 @@ function AppContent() {
       {/* Main Content */}
       <main className="max-w-7xl mx-auto py-8 px-4 sm:px-6 lg:px-8 pb-28 sm:pb-10">
         <Routes>
-          <Route path="/dashboard" element={<DashboardPage trades={getCompleteTradesFiltered(trades)} currentProfile={currentProfile} />} />
+          <Route path="/dashboard" element={<DashboardPage trades={getCompleteTradesFiltered(trades)} currentProfile={currentProfile} selectedPeriod={selectedPeriod} onPeriodChange={setSelectedPeriod} />} />
           <Route path="/" element={
             <JournalPage
               trades={trades}
